@@ -4,15 +4,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import { getMe, login, register } from "../api/auth";
-import { fetchHealth } from "../api/health";
+import { listCourses } from "../api/courses";
 import { renderWithProviders } from "../test/render";
 
 vi.mock("../api/auth");
-vi.mock("../api/health");
+vi.mock("../api/courses");
 
 describe("RegisterPage", () => {
   beforeEach(() => {
-    vi.mocked(fetchHealth).mockResolvedValue({ status: "ok" });
+    vi.mocked(listCourses).mockResolvedValue([]);
     vi.mocked(getMe).mockResolvedValue({
       id: 2,
       email: "new@example.com",
@@ -54,7 +54,7 @@ describe("RegisterPage", () => {
     await user.click(screen.getByRole("button", { name: "Create account" }));
 
     expect(
-      await screen.findByRole("heading", { name: "Vocab App" }),
+      await screen.findByRole("heading", { name: "My courses" }),
     ).toBeInTheDocument();
     expect(register).toHaveBeenCalledWith("new@example.com", "password one");
     expect(localStorage.getItem("vocab.token")).toBe("token-456");

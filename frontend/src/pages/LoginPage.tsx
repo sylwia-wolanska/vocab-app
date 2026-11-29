@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation } from "react-router";
 import { login } from "../api/auth";
 import { useAuth } from "../auth/AuthContext";
 import { TextField } from "../components/TextField";
+import { errorMessage } from "../api/errors";
 
 type Credentials = { email: string; password: string };
 
@@ -51,7 +52,7 @@ export function LoginPage() {
         />
         {mutation.isError && (
           <p role="alert" className="text-sm text-red-600">
-            {mutation.error.message}
+            {errorMessage(mutation.error)}
           </p>
         )}
         <button

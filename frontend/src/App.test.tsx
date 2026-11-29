@@ -3,15 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "./App";
 import { getMe } from "./api/auth";
-import { fetchHealth } from "./api/health";
+import { listCourses } from "./api/courses";
 import { renderWithProviders } from "./test/render";
 
 vi.mock("./api/auth");
-vi.mock("./api/health");
+vi.mock("./api/courses");
 
 describe("App routing", () => {
   beforeEach(() => {
-    vi.mocked(fetchHealth).mockResolvedValue({ status: "ok" });
+    vi.mocked(listCourses).mockResolvedValue([]);
     vi.mocked(getMe).mockResolvedValue({
       id: 1,
       email: "sylwia@example.com",
@@ -31,7 +31,7 @@ describe("App routing", () => {
     localStorage.setItem("vocab.token", "test-token");
     renderWithProviders(<App />);
     expect(
-      await screen.findByRole("heading", { name: "Vocab App" }),
+      await screen.findByRole("heading", { name: "My courses" }),
     ).toBeInTheDocument();
   });
 });
