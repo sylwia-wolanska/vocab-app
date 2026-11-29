@@ -75,6 +75,13 @@ Open `http://localhost:5173` and log in or register. The access token is kept in
 `localStorage`. It is removed on logout, and also when the API answers 401 to a
 request that sent a token (for example after the token expires).
 
+### Courses
+
+After logging in, the start page lists your courses and has a form to create
+one. "Word language" and "Translation language" are short codes (2–10
+characters, for example `de` and `pl`) for the Word and Translation columns of
+the course's Excel file.
+
 ## Running checks
 
 Tests need the database running (`docker compose up -d db`) and, once, a test database:

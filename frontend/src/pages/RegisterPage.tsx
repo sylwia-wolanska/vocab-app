@@ -5,6 +5,7 @@ import { Link, Navigate } from "react-router";
 import { login, register } from "../api/auth";
 import { useAuth } from "../auth/AuthContext";
 import { TextField } from "../components/TextField";
+import { errorMessage } from "../api/errors";
 
 type Credentials = { email: string; password: string };
 
@@ -24,7 +25,8 @@ export function RegisterPage() {
     return <Navigate to="/" replace />;
   }
 
-  const error = formError ?? mutation.error?.message;
+  const error =
+    formError ?? (mutation.error ? errorMessage(mutation.error) : undefined);
 
   return (
     <main className="mx-auto max-w-sm p-6">

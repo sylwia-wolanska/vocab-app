@@ -7,3 +7,9 @@ export class ApiError extends Error {
     this.status = status;
   }
 }
+
+export function errorMessage(error: Error): string {
+  return error instanceof ApiError
+    ? error.message
+    : "Cannot reach the server. Check your connection and try again.";
+}
