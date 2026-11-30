@@ -24,3 +24,16 @@ export async function createCourse(course: CourseCreate) {
   }
   return data;
 }
+
+export async function getCourse(courseId: number) {
+  const { data, response } = await api.GET("/api/v1/courses/{course_id}", {
+    params: { path: { course_id: courseId } },
+  });
+  if (response.status === 404) {
+    throw new ApiError("This course does not exist", 404);
+  }
+  if (!response.ok || data === undefined) {
+    throw new ApiError("Could not load the course", response.status);
+  }
+  return data;
+}
