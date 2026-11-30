@@ -4,6 +4,7 @@ import { Link, useParams } from "react-router";
 import { getCourse } from "../api/courses";
 import { errorMessage } from "../api/errors";
 import { ImportSection } from "../components/ImportSection";
+import { StudySection } from "../components/StudySection";
 
 export function CoursePage() {
   const courseId = Number(useParams().courseId);
@@ -45,6 +46,7 @@ export function CoursePage() {
           <p className="text-sm text-gray-500">
             {course.data.source_language} → {course.data.target_language}
           </p>
+          <StudySection courseId={course.data.id} />
           <ImportSection courseId={course.data.id} />
         </>
       )}

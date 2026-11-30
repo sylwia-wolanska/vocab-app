@@ -7,11 +7,13 @@ import { getMe } from "../api/auth";
 import { getCourse } from "../api/courses";
 import { ApiError } from "../api/errors";
 import { importFile } from "../api/imports";
+import { getStudyCounts } from "../api/study";
 import { renderWithProviders } from "../test/render";
 
 vi.mock("../api/auth");
 vi.mock("../api/courses");
 vi.mock("../api/imports");
+vi.mock("../api/study");
 
 const FILE = new File(["excel"], "german.xlsx", {
   type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -43,6 +45,11 @@ describe("ImportSection", () => {
       updated_at: "2026-01-01T12:00:00Z",
     });
     vi.mocked(importFile).mockResolvedValue(SUMMARY);
+    vi.mocked(getStudyCounts).mockResolvedValue({
+      due: 0,
+      learn_new: 0,
+      new_total: 0,
+    });
   });
 
   async function chooseFileAndPreview() {

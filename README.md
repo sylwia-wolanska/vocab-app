@@ -89,6 +89,15 @@ dry run and shows how many words would be added, changed, hidden or brought
 back; nothing is saved until you click "Import". If the file has errors, each
 one is listed with its row number so it can be fixed in Excel.
 
+### Studying
+
+The course page shows "Revise (N)" for words that are due and "Learn new (M)"
+for the next Learn session (up to 10 words). A button is greyed out when there
+is nothing to do. The counts refresh after every import.
+
+Tests fail if a component calls the API without a mock (see
+`src/test/setup.ts`).
+
 ## Running checks
 
 Tests need the database running (`docker compose up -d db`) and, once, a test database:
