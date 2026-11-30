@@ -82,6 +82,13 @@ one. "Word language" and "Translation language" are short codes (2–10
 characters, for example `de` and `pl`) for the Word and Translation columns of
 the course's Excel file.
 
+### Updating words from Excel
+
+Open a course and choose its Excel file. "Preview changes" sends the file as a
+dry run and shows how many words would be added, changed, hidden or brought
+back; nothing is saved until you click "Import". If the file has errors, each
+one is listed with its row number so it can be fixed in Excel.
+
 ## Running checks
 
 Tests need the database running (`docker compose up -d db`) and, once, a test database:
