@@ -6,10 +6,12 @@ import { App } from "../App";
 import { getMe } from "../api/auth";
 import { getCourse, listCourses } from "../api/courses";
 import { ApiError } from "../api/errors";
+import { getStudyCounts } from "../api/study";
 import { renderWithProviders } from "../test/render";
 
 vi.mock("../api/auth");
 vi.mock("../api/courses");
+vi.mock("../api/study");
 
 const GERMAN = {
   id: 1,
@@ -31,6 +33,11 @@ describe("CoursePage", () => {
     });
     vi.mocked(getCourse).mockResolvedValue(GERMAN);
     vi.mocked(listCourses).mockResolvedValue([GERMAN]);
+    vi.mocked(getStudyCounts).mockResolvedValue({
+      due: 0,
+      learn_new: 0,
+      new_total: 0,
+    });
   });
 
   it("shows the course name and languages", async () => {
