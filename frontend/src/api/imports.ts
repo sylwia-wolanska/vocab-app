@@ -1,5 +1,8 @@
 import { api } from "./client";
 import { ApiError } from "./errors";
+import type { components } from "./schema";
+
+export type ImportSummary = components["schemas"]["ImportSummary"];
 
 export async function importFile(
   courseId: number,
