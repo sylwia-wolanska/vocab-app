@@ -56,3 +56,33 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  docker:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/arm64
+          provenance: false
+          load: true
+          tags: vocab-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start the image and check it responds
+        run: |
+          docker run -d --name api -p 8080:8080 \
+            -e DATABASE_URL=postgresql+psycopg://ci:ci@localhost:5432/not-used \
+            -e SECRET_KEY=ci-only-secret-not-used-anywhere-else \
+            vocab-backend:ci
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/api/v1/health; then exit 0; fi
+            sleep 1
+          done
+          docker logs api
+          exit 1
