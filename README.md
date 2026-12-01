@@ -214,3 +214,7 @@ Accents, letters such as ß, and punctuation must match.
 
 Full interactive documentation: `/docs`.
 Course, card and import endpoints require `Authorization: Bearer <token>`. Users only see their own courses; another user's course returns 404.
+
+## Decisions
+
+Architecture decisions are recorded in `docs/adr/`, one file per decision.
