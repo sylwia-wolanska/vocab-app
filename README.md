@@ -215,6 +215,21 @@ Accents, letters such as ß, and punctuation must match.
 Full interactive documentation: `/docs`.
 Course, card and import endpoints require `Authorization: Bearer <token>`. Users only see their own courses; another user's course returns 404.
 
+## Production image
+
+The backend runs from one Docker image, locally and on AWS Lambda (through the
+Lambda Web Adapter). Settings come only from environment variables.
+
+```bash
+docker build --platform linux/arm64 --provenance=false -t vocab-backend:local backend
+docker run --rm -p 8080:8080 -e DATABASE_URL=... -e SECRET_KEY=... vocab-backend:local
+```
+
+Migrations run from the same image before a new version starts:
+`docker run --rm -e DATABASE_URL=... -e SECRET_KEY=... vocab-backend:local alembic upgrade head`.
+On Lambda, set `DB_POOL_SIZE=1` and `DB_MAX_OVERFLOW=0`: each copy handles one
+request at a time.
+
 ## Decisions
 
 Architecture decisions are recorded in `docs/adr/`, one file per decision.
