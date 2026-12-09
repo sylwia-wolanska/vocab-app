@@ -10,6 +10,7 @@ from app.cards.router import router as cards_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import setup_logging
+from app.core.origin import verify_origin
 from app.courses.router import router as courses_router
 from app.db.session import engine
 from app.health.router import router as health_router
@@ -35,6 +36,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.middleware("http")(verify_origin)
 register_exception_handlers(app)
 app.include_router(auth_router, prefix=settings.api_prefix)
 app.include_router(cards_router, prefix=settings.api_prefix)
