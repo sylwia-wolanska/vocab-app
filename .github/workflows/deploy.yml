@@ -1,0 +1,135 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  AWS_REGION: eu-north-1
+  ECR_REPOSITORY: vocab-backend
+  CLUSTER: vocab
+  MIGRATE_TASK: vocab-migrate
+  FUNCTION: vocab-api
+  SECURITY_GROUP: vocab-lambda-sg
+  BUCKET_PREFIX: vocab-app-frontend
+  APP_URL: https://d2zyrvqm6vtrn5.cloudfront.net
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-24.04-arm
+    environment:
+      name: production
+      url: https://d2zyrvqm6vtrn5.cloudfront.net
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Image name from the commit
+        id: image
+        run: |
+          TAG=$(git rev-parse --short=7 HEAD)
+          echo "IMAGE=${{ steps.ecr.outputs.registry }}/$ECR_REPOSITORY:$TAG" >> "$GITHUB_ENV"
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$TAG" > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build and push the backend image
+        if: steps.image.outputs.exists == 'false'
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          platforms: linux/arm64
+          provenance: false
+          push: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Register a migration task with the new image
+        run: |
+          aws ecs describe-task-definition --task-definition "$MIGRATE_TASK" --query taskDefinition --output json > current.json
+          python3 - <<'EOF'
+          import json
+          import os
+
+          task = json.load(open("current.json"))
+          for key in ("taskDefinitionArn", "revision", "status", "requiresAttributes",
+                      "compatibilities", "registeredAt", "registeredBy", "deregisteredAt"):
+              task.pop(key, None)
+          task["containerDefinitions"][0]["image"] = os.environ["IMAGE"]
+          json.dump(task, open("new.json", "w"))
+          EOF
+          echo "TASK_DEF=$(aws ecs register-task-definition --cli-input-json file://new.json --query taskDefinition.taskDefinitionArn --output text)" >> "$GITHUB_ENV"
+
+      - name: Run the migrations
+        run: |
+          SUBNETS=$(aws ec2 describe-subnets --filters Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')
+          SG=$(aws ec2 describe-security-groups --filters Name=group-name,Values="$SECURITY_GROUP" --query 'SecurityGroups[0].GroupId' --output text)
+          TASK=$(aws ecs run-task --cluster "$CLUSTER" --task-definition "$TASK_DEF" --launch-type FARGATE \
+            --network-configuration "awsvpcConfiguration={subnets=[$SUBNETS],securityGroups=[$SG],assignPublicIp=ENABLED}" \
+            --query 'tasks[0].taskArn' --output text)
+          aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$TASK"
+          aws logs tail "/ecs/$MIGRATE_TASK" --since 15m --log-stream-name-prefix "ecs/migrate/${TASK##*/}" || true
+          EXIT=$(aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$TASK" --query 'tasks[0].containers[0].exitCode' --output text)
+          echo "Migration exit code: $EXIT"
+          test "$EXIT" = "0"
+
+      - name: Switch the API to the new image
+        run: |
+          aws lambda update-function-code --function-name "$FUNCTION" --image-uri "$IMAGE" --query LastUpdateStatus --output text
+          aws lambda wait function-updated --function-name "$FUNCTION"
+
+      - name: Check that the API answers
+        run: |
+          for attempt in $(seq 1 10); do
+            if curl -fsS "$APP_URL/api/v1/health/ready"; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build the frontend
+        working-directory: frontend
+        run: npm ci && npm run build
+
+      - name: Upload the frontend
+        working-directory: frontend
+        run: |
+          BUCKET="$BUCKET_PREFIX-$(aws sts get-caller-identity --query Account --output text)"
+          aws s3 sync dist "s3://$BUCKET" --exclude index.html --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp dist/index.html "s3://$BUCKET/index.html" --cache-control "no-cache"
