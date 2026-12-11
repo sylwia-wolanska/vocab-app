@@ -85,4 +85,23 @@ describe("RevisePage", () => {
       await screen.findByText("Nothing to revise right now."),
     ).toBeInTheDocument();
   });
+
+  it("moves on by itself after a correct answer", async () => {
+    const user = userEvent.setup();
+    vi.mocked(getReviseRound).mockResolvedValue([DOG, CAT]);
+    vi.mocked(submitReviseAnswer).mockResolvedValueOnce({
+      correct: true,
+      card: DOG,
+      step: 3,
+      due_at: inDays(3),
+    });
+    renderWithProviders(<App />, { route: "/courses/1/revise" });
+
+    await user.type(await screen.findByLabelText("Your answer"), "der Hund");
+
+    expect(
+      await screen.findByText("animal", {}, { timeout: 3000 }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Your answer")).toHaveValue("");
+  });
 });

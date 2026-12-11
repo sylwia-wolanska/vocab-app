@@ -124,7 +124,8 @@ function ReviseSession({ courseId, cards, characters }: ReviseSessionProps) {
         )}
       </div>
       <AnswerBox
-        key={position}
+        resetKey={position}
+        expected={current.word}
         characters={characters}
         disabled={answer.isPending || answered !== null}
         onSubmit={(given) => answer.mutate(given)}

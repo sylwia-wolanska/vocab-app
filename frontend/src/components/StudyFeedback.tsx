@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link } from "react-router";
 
 export type Feedback = { correct: boolean; expected: string };
@@ -13,6 +14,14 @@ export function FeedbackPanel({
   note,
   onContinue,
 }: FeedbackPanelProps) {
+  useEffect(() => {
+    if (!feedback.correct) {
+      return;
+    }
+    const timer = window.setTimeout(onContinue, 900);
+    return () => window.clearTimeout(timer);
+  }, [feedback.correct, onContinue]);
+
   return (
     <div
       role="status"

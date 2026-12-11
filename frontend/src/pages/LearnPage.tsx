@@ -144,7 +144,8 @@ function LearnSession({
       </div>
       {current.exercise === "type_word" ? (
         <AnswerBox
-          key={position}
+          resetKey={position}
+          expected={current.answer}
           characters={characters}
           disabled={locked}
           onSubmit={(given) => answer.mutate(given)}
