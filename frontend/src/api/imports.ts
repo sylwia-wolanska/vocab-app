@@ -3,6 +3,8 @@ import { ApiError } from "./errors";
 import type { components } from "./schema";
 
 export type ImportSummary = components["schemas"]["ImportSummary"];
+export type RowChange = components["schemas"]["RowChange"];
+export type WordValues = components["schemas"]["WordValues"];
 
 export async function importFile(
   courseId: number,

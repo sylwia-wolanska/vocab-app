@@ -25,6 +25,7 @@ const SUMMARY = {
   unchanged: 10,
   deactivated: 0,
   reactivated: 0,
+  changes: [],
 };
 
 describe("ImportSection", () => {
@@ -106,5 +107,44 @@ describe("ImportSection", () => {
     expect(
       screen.queryByRole("button", { name: "Import" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("lists the rows that change in the preview", async () => {
+    vi.mocked(importFile).mockResolvedValue({
+      ...SUMMARY,
+      changes: [
+        {
+          kind: "updated" as const,
+          excel_id: 4,
+          before: {
+            word: "der Hund",
+            translation: "the dog",
+            description: null,
+          },
+          after: {
+            word: "der Hund",
+            translation: "the hound",
+            description: null,
+          },
+        },
+        {
+          kind: "deactivated" as const,
+          excel_id: 9,
+          before: {
+            word: "die Katze",
+            translation: "the cat",
+            description: null,
+          },
+          after: null,
+        },
+      ],
+    });
+    await chooseFileAndPreview();
+
+    expect(
+      await screen.findByText("Show the 2 changed rows"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("der Hund – the hound")).toBeInTheDocument();
+    expect(screen.getByText("die Katze – the cat")).toBeInTheDocument();
   });
 });
