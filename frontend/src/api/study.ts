@@ -61,3 +61,34 @@ export async function submitLearnAnswer(
   }
   return data;
 }
+
+export async function getReviseRound(courseId: number) {
+  const { data, response } = await api.GET(
+    "/api/v1/courses/{course_id}/study/revise",
+    {
+      params: { path: { course_id: courseId } },
+    },
+  );
+  if (!response.ok || data === undefined) {
+    throw new ApiError("Could not start revising", response.status);
+  }
+  return data;
+}
+
+export async function submitReviseAnswer(
+  courseId: number,
+  cardId: number,
+  answer: string,
+) {
+  const { data, response } = await api.POST(
+    "/api/v1/courses/{course_id}/study/revise/{card_id}",
+    {
+      params: { path: { course_id: courseId, card_id: cardId } },
+      body: { answer },
+    },
+  );
+  if (!response.ok || data === undefined) {
+    throw new ApiError("Could not save your answer", response.status);
+  }
+  return data;
+}
