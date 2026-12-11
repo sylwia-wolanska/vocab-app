@@ -347,6 +347,11 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * ChangeKind
+         * @enum {string}
+         */
+        ChangeKind: "added" | "updated" | "reactivated" | "deactivated";
         /** CharacterSet */
         CharacterSet: {
             /** Characters */
@@ -430,6 +435,8 @@ export interface components {
              * @default 0
              */
             reactivated: number;
+            /** Changes */
+            changes?: components["schemas"]["RowChange"][];
         };
         /** LearnAnswerResult */
         LearnAnswerResult: {
@@ -467,6 +474,14 @@ export interface components {
             cards: components["schemas"]["FlashCard"][];
             /** Exercises */
             exercises: components["schemas"]["LearnExercise"][];
+        };
+        /** RowChange */
+        RowChange: {
+            kind: components["schemas"]["ChangeKind"];
+            /** Excel Id */
+            excel_id: number;
+            before?: components["schemas"]["WordValues"] | null;
+            after?: components["schemas"]["WordValues"] | null;
         };
         /** StudyCounts */
         StudyCounts: {
@@ -523,6 +538,15 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** WordValues */
+        WordValues: {
+            /** Word */
+            word: string;
+            /** Translation */
+            translation: string;
+            /** Description */
+            description: string | null;
         };
     };
     responses: never;

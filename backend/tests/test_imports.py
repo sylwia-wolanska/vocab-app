@@ -1,3 +1,6 @@
+from typing import Any
+from unittest.mock import ANY
+
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,13 +19,14 @@ DOG = [1, "der Hund", "the dog", None]
 CAT = [2, "die Katze", "the cat", None]
 
 
-def summary(**counts: int) -> dict[str, int]:
-    result = {
+def summary(**counts: int) -> dict[str, Any]:
+    result: dict[str, Any] = {
         "added": 0,
         "updated": 0,
         "unchanged": 0,
         "deactivated": 0,
         "reactivated": 0,
+        "changes": ANY,
     }
     result.update(counts)
     return result
@@ -166,3 +170,53 @@ def test_import_to_another_users_course_returns_404_and_changes_nothing(
 
     assert result == (404, {"detail": f"Course {course_id} not found"})
     assert cards_in_db(db_session) == []
+
+
+def test_dry_run_lists_the_changed_rows(db_client: TestClient) -> None:
+    course_id = create_course(db_client)
+    upload(db_client, course_id, [DOG, CAT])
+
+    status, body = upload(
+        db_client,
+        course_id,
+        [[1, "der Hund", "the hound", None], [3, "die Maus", "the mouse", None]],
+        dry_run=True,
+    )
+
+    assert status == 200
+    assert body["changes"] == [
+        {
+            "kind": "updated",
+            "excel_id": 1,
+            "before": {
+                "word": "der Hund",
+                "translation": "the dog",
+                "description": None,
+            },
+            "after": {
+                "word": "der Hund",
+                "translation": "the hound",
+                "description": None,
+            },
+        },
+        {
+            "kind": "added",
+            "excel_id": 3,
+            "before": None,
+            "after": {
+                "word": "die Maus",
+                "translation": "the mouse",
+                "description": None,
+            },
+        },
+        {
+            "kind": "deactivated",
+            "excel_id": 2,
+            "before": {
+                "word": "die Katze",
+                "translation": "the cat",
+                "description": None,
+            },
+            "after": None,
+        },
+    ]

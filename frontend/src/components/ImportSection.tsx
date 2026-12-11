@@ -2,9 +2,17 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { ApiError, errorMessage } from "../api/errors";
-import { type ImportSummary, importFile } from "../api/imports";
+import {
+  type ImportSummary,
+  type RowChange,
+  type WordValues,
+  importFile,
+} from "../api/imports";
 
-const SUMMARY_ROWS: { key: keyof ImportSummary; label: string }[] = [
+const SUMMARY_ROWS: {
+  key: Exclude<keyof ImportSummary, "changes">;
+  label: string;
+}[] = [
   { key: "added", label: "New words" },
   { key: "updated", label: "Changed words" },
   { key: "reactivated", label: "Words back in the file" },
@@ -84,6 +92,7 @@ export function ImportSection({ courseId }: { courseId: number }) {
         <div className="mt-4">
           <h3 className="font-medium text-gray-900">Changes in {file.name}</h3>
           <SummaryList summary={preview.data} />
+          <ChangeList changes={preview.data.changes ?? []} />
           <div className="mt-4 flex gap-3">
             <button
               type="button"
@@ -139,4 +148,55 @@ function SummaryList({ summary }: { summary: ImportSummary }) {
       ))}
     </dl>
   );
+}
+
+const CHANGE_LABELS: Record<RowChange["kind"], string> = {
+  added: "New",
+  updated: "Changed",
+  reactivated: "Back",
+  deactivated: "Removed",
+};
+
+function ChangeList({ changes }: { changes: RowChange[] }) {
+  if (changes.length === 0) {
+    return null;
+  }
+  return (
+    <details className="mt-3" open={changes.length <= 20}>
+      <summary className="cursor-pointer text-sm font-medium text-gray-700">
+        Show the {changes.length} changed rows
+      </summary>
+      <ul className="mt-2 divide-y divide-gray-100 text-sm">
+        {changes.map((change) => (
+          <li key={`${change.kind}-${change.excel_id}`} className="py-2">
+            <span className="mr-2 rounded bg-gray-100 px-1.5 py-0.5 text-xs text-gray-700">
+              {CHANGE_LABELS[change.kind]}
+            </span>
+            <span className="mr-2 text-gray-500">ID {change.excel_id}</span>
+            <RowValues change={change} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function RowValues({ change }: { change: RowChange }) {
+  if (change.kind === "updated" && change.before && change.after) {
+    return (
+      <>
+        <span className="text-gray-400 line-through">
+          {wordText(change.before)}
+        </span>{" "}
+        → <span>{wordText(change.after)}</span>
+      </>
+    );
+  }
+  const values = change.after ?? change.before;
+  return values ? <span>{wordText(values)}</span> : null;
+}
+
+function wordText(values: WordValues) {
+  const text = `${values.word} – ${values.translation}`;
+  return values.description ? `${text} (${values.description})` : text;
 }

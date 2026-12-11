@@ -84,6 +84,7 @@ describe("StudySection", () => {
       unchanged: 0,
       deactivated: 0,
       reactivated: 0,
+      changes: [],
     });
     const user = userEvent.setup();
     renderWithProviders(<App />, { route: "/courses/1" });
