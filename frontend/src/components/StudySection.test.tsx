@@ -6,7 +6,7 @@ import { App } from "../App";
 import { getMe } from "../api/auth";
 import { getCourse } from "../api/courses";
 import { importFile } from "../api/imports";
-import { getStudyCounts } from "../api/study";
+import { getCharacters, getReviseRound, getStudyCounts } from "../api/study";
 import { renderWithProviders } from "../test/render";
 
 vi.mock("../api/auth");
@@ -98,14 +98,16 @@ describe("StudySection", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the not-found page until the study screens exist", async () => {
+  it("opens the revise screen from the course page", async () => {
     const user = userEvent.setup();
+    vi.mocked(getReviseRound).mockResolvedValue([]);
+    vi.mocked(getCharacters).mockResolvedValue([]);
     renderWithProviders(<App />, { route: "/courses/1" });
 
     await user.click(await screen.findByRole("link", { name: /Revise/ }));
 
     expect(
-      await screen.findByRole("heading", { name: "Page not found" }),
+      await screen.findByText("Nothing to revise right now."),
     ).toBeInTheDocument();
   });
 });

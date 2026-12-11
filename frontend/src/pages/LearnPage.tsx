@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 
 import { errorMessage } from "../api/errors";
 import {
@@ -11,6 +11,11 @@ import {
   type LearnExercise,
 } from "../api/study";
 import { AnswerBox } from "../components/AnswerBox";
+import {
+  BackLink,
+  FeedbackPanel,
+  type Feedback,
+} from "../components/StudyFeedback";
 
 export function LearnPage() {
   const courseId = Number(useParams().courseId);
@@ -53,8 +58,6 @@ export function LearnPage() {
     />
   );
 }
-
-type Feedback = { correct: boolean; expected: string };
 
 type LearnSessionProps = {
   courseId: number;
@@ -166,7 +169,15 @@ function LearnSession({
           {errorMessage(answer.error)}
         </p>
       )}
-      {feedback && <FeedbackPanel feedback={feedback} onContinue={next} />}
+      {feedback && (
+        <FeedbackPanel
+          feedback={feedback}
+          note={
+            feedback.correct ? undefined : "It comes back later in this round."
+          }
+          onContinue={next}
+        />
+      )}
     </div>
   );
 }
@@ -206,48 +217,5 @@ function FlashCardView({
         Got it
       </button>
     </div>
-  );
-}
-
-function FeedbackPanel({
-  feedback,
-  onContinue,
-}: {
-  feedback: Feedback;
-  onContinue: () => void;
-}) {
-  return (
-    <div
-      role="status"
-      className={
-        feedback.correct
-          ? "rounded-lg bg-green-50 p-4 text-green-800"
-          : "rounded-lg bg-red-50 p-4 text-red-800"
-      }
-    >
-      {feedback.correct ? (
-        <p>Correct!</p>
-      ) : (
-        <p>
-          Not quite. The answer is <strong>{feedback.expected}</strong>. It
-          comes back later in this round.
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={onContinue}
-        className="mt-3 w-full rounded-lg bg-blue-600 px-4 py-2 font-medium text-white"
-      >
-        Continue
-      </button>
-    </div>
-  );
-}
-
-function BackLink({ courseId }: { courseId: number }) {
-  return (
-    <Link to={`/courses/${courseId}`} className="text-blue-600 underline">
-      Back to the course
-    </Link>
   );
 }
