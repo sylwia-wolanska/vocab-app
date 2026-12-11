@@ -43,6 +43,10 @@ Secrets live in SSM Parameter Store and never in the repo. Lambda gets them as e
 
 To rotate the origin secret, put a new value in SSM, update the Lambda variable and then the header on the CloudFront origin. Requests fail between the last two steps, so do them one right after the other
 
+## Login length
+
+On the live app a login lasts 7 days, set with `ACCESS_TOKEN_EXPIRE_MINUTES=10080` on the Lambda function. Locally it stays 60 minutes. A stolen token works until it expires, so refresh tokens would be the better solution later
+
 ## Deploying
 
 Every merge to main deploys by itself. When CI passes, the Deploy workflow signs in to AWS with OIDC through the production environment, builds the image, runs the migrations, switches Lambda and uploads the frontend. To deploy main again without a new commit, open Actions, choose Deploy and click Run workflow
@@ -75,12 +79,12 @@ aws lambda update-function-code --function-name vocab-api --image-uri ${REPO}:${
 aws lambda wait function-updated --function-name vocab-api --region eu-north-1
 ```
 
-The frontend is built in `frontend/` and copied to the bucket. Files in `assets/` have a hash in their name and are cached for a year. `index.html` is never cached, so a new build shows up right away
+The frontend is built in `frontend/` and copied to the bucket. Files in `assets/` have a hash in their name and are cached for a year. Everything else (`index.html`, icons, the manifest) keeps its name, so it is sent with `no-cache` and a new build shows up right away
 
 ```bash
 npm run build
-aws s3 sync dist s3://vocab-app-frontend-${ACCOUNT} --exclude index.html --cache-control "public,max-age=31536000,immutable"
-aws s3 cp dist/index.html s3://vocab-app-frontend-${ACCOUNT}/index.html --cache-control "no-cache"
+aws s3 sync dist/assets s3://vocab-app-frontend-${ACCOUNT}/assets --cache-control "public,max-age=31536000,immutable"
+aws s3 sync dist s3://vocab-app-frontend-${ACCOUNT} --exclude "assets/*" --cache-control "no-cache"
 ```
 
 ## Costs
