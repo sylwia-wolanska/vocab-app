@@ -8,8 +8,8 @@ from app.cards.models import Card
 from app.core.exceptions import ConflictError, NotFoundError
 from app.courses.service import get_course_for_user
 from app.reviews.answers import is_correct
-from app.reviews.models import Exercise, Review, ReviewMode
-from app.reviews.scheduler import next_schedule, start_learning
+from app.reviews.models import KNOWN_EXERCISE, Exercise, Review, ReviewMode
+from app.reviews.scheduler import next_schedule, start_known, start_learning
 from app.study.characters import special_characters
 from app.study.exercises import build_exercises
 from app.study.schemas import LearnExercise, StudyCounts
@@ -158,6 +158,35 @@ def submit_learn_answer(
 
     db.commit()
     return card, correct, learned
+
+
+def mark_known(
+    db: Session, user_id: int, course_id: int, card_id: int, now: datetime
+) -> Card:
+    get_course_for_user(db, user_id, course_id)
+    card = _get_active_card(db, course_id, card_id)
+    if card.learning_step is not None:
+        raise ConflictError("Card is already learned")
+
+    schedule = start_known(now)
+    card.learning_step = schedule.step
+    card.recovery_target = schedule.recovery_target
+    card.due_at = schedule.due_at
+    card.last_reviewed_at = now
+    db.add(
+        Review(
+            card_id=card.id,
+            mode=ReviewMode.LEARN,
+            exercise=KNOWN_EXERCISE,
+            correct=True,
+            answer="",
+            step_before=None,
+            step_after=schedule.step,
+            reviewed_at=now,
+        )
+    )
+    db.commit()
+    return card
 
 
 def _get_active_card(db: Session, course_id: int, card_id: int) -> Card:

@@ -195,3 +195,50 @@ def test_learn_on_another_users_course_returns_404_and_records_nothing(
 
     assert (round_response.status_code, answer_response.status_code) == (404, 404)
     assert db_session.scalars(select(Review)).all() == []
+
+
+def known(client: TestClient, course_id: int, card_id: int) -> tuple[int, Any]:
+    response = client.post(
+        f"{learn_url(course_id, card_id)}/known", headers=auth_headers(client)
+    )
+    return response.status_code, response.json()
+
+
+def test_known_word_comes_back_in_revise_in_two_weeks(
+    frozen_client: TestClient, db_session: Session
+) -> None:
+    course_id, card_id = learn_dog(frozen_client, db_session)
+
+    status, body = known(frozen_client, course_id, card_id)
+
+    assert status == 200
+    assert datetime.fromisoformat(body["due_at"]) == NOW + timedelta(weeks=2)
+    card = db_session.get(Card, card_id)
+    assert card is not None
+    assert (card.learning_step, card.due_at) == (6, NOW + timedelta(weeks=2))
+    review = db_session.scalars(select(Review).where(Review.card_id == card_id)).one()
+    assert (review.exercise, review.correct, review.step_after) == ("known", True, 6)
+
+
+def test_known_word_leaves_the_learn_round(
+    frozen_client: TestClient, db_session: Session
+) -> None:
+    course_id, card_id = learn_dog(frozen_client, db_session)
+    known(frozen_client, course_id, card_id)
+
+    response = frozen_client.get(
+        learn_url(course_id), headers=auth_headers(frozen_client)
+    )
+
+    assert response.json() == {"cards": [], "exercises": []}
+
+
+def test_learned_word_cannot_be_marked_known(
+    frozen_client: TestClient, db_session: Session
+) -> None:
+    course_id, card_id = learn_dog(frozen_client, db_session)
+    known(frozen_client, course_id, card_id)
+
+    status, _ = known(frozen_client, course_id, card_id)
+
+    assert status == 409
