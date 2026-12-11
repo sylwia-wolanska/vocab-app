@@ -43,6 +43,10 @@ Secrets live in SSM Parameter Store and never in the repo. Lambda gets them as e
 
 To rotate the origin secret, put a new value in SSM, update the Lambda variable and then the header on the CloudFront origin. Requests fail between the last two steps, so do them one right after the other
 
+## Login length
+
+On the live app a login lasts 7 days, set with `ACCESS_TOKEN_EXPIRE_MINUTES=10080` on the Lambda function. Locally it stays 60 minutes. A stolen token works until it expires, so refresh tokens would be the better solution later
+
 ## Deploying
 
 Every merge to main deploys by itself. When CI passes, the Deploy workflow signs in to AWS with OIDC through the production environment, builds the image, runs the migrations, switches Lambda and uploads the frontend. To deploy main again without a new commit, open Actions, choose Deploy and click Run workflow
