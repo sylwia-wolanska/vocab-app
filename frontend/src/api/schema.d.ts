@@ -243,6 +243,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courses/{course_id}/study/learn/{card_id}/known": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Known */
+        post: operations["mark_known_api_v1_courses__course_id__study_learn__card_id__known_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses/{course_id}/study/characters": {
         parameters: {
             query?: never;
@@ -437,6 +454,15 @@ export interface components {
             reactivated: number;
             /** Changes */
             changes?: components["schemas"]["RowChange"][];
+        };
+        /** KnownResult */
+        KnownResult: {
+            card: components["schemas"]["FlashCard"];
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
         };
         /** LearnAnswerResult */
         LearnAnswerResult: {
@@ -996,6 +1022,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LearnAnswerResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mark_known_api_v1_courses__course_id__study_learn__card_id__known_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: number;
+                card_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KnownResult"];
                 };
             };
             /** @description Validation Error */

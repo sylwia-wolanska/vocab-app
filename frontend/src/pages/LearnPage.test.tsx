@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../App";
 import { getMe } from "../api/auth";
-import { getCharacters, getLearnRound, submitLearnAnswer } from "../api/study";
+import {
+  getCharacters,
+  getLearnRound,
+  markKnown,
+  submitLearnAnswer,
+} from "../api/study";
 import { renderWithProviders } from "../test/render";
 
 vi.mock("../api/auth");
@@ -120,5 +125,25 @@ describe("LearnPage", () => {
 
     expect(screen.getByText("What does this mean?")).toBeInTheDocument();
     expect(screen.getByText("3 of 3")).toBeInTheDocument();
+  });
+
+  it("skips the exercises of a word marked as known", async () => {
+    const user = userEvent.setup();
+    vi.mocked(markKnown).mockResolvedValue({
+      card: DOG,
+      due_at: "2026-12-25T12:00:00Z",
+    });
+    renderWithProviders(<App />, { route: "/courses/1/learn" });
+
+    await user.click(
+      await screen.findByRole("button", { name: "I already know this" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", { name: "Round finished" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/marked as known/)).toBeInTheDocument();
+    expect(markKnown).toHaveBeenCalledWith(1, 7);
+    expect(submitLearnAnswer).not.toHaveBeenCalled();
   });
 });

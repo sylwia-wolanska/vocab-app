@@ -6,6 +6,7 @@ import { errorMessage } from "../api/errors";
 import {
   getCharacters,
   getLearnRound,
+  markKnown,
   submitLearnAnswer,
   type FlashCard,
   type LearnExercise,
@@ -78,6 +79,7 @@ function LearnSession({
   const [introduced, setIntroduced] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [learned, setLearned] = useState(0);
+  const [known, setKnown] = useState(0);
 
   const current = queue[position];
 
@@ -91,6 +93,22 @@ function LearnSession({
       }
       if (!result.correct) {
         setQueue((items) => [...items, current]);
+      }
+    },
+  });
+
+  const markAsKnown = useMutation({
+    mutationFn: (cardId: number) => markKnown(courseId, cardId),
+    onSuccess: (_result, cardId) => {
+      const remaining = queue.filter(
+        (item, index) => index < position || item.card_id !== cardId,
+      );
+      setQueue(remaining);
+      setKnown((count) => count + 1);
+      if (position >= remaining.length) {
+        void queryClient.invalidateQueries({
+          queryKey: ["courses", courseId, "study"],
+        });
       }
     },
   });
@@ -113,6 +131,12 @@ function LearnSession({
         <p>
           You learned {learned} new {learned === 1 ? "word" : "words"}.
         </p>
+        {known > 0 && (
+          <p>
+            {known} {known === 1 ? "word" : "words"} marked as known, back in
+            Revise in 2 weeks.
+          </p>
+        )}
         <BackLink courseId={courseId} />
       </div>
     );
@@ -123,7 +147,10 @@ function LearnSession({
     return (
       <FlashCardView
         card={card}
+        knownPending={markAsKnown.isPending}
+        error={markAsKnown.isError ? errorMessage(markAsKnown.error) : null}
         onDone={() => setIntroduced([...introduced, card.id])}
+        onKnown={() => markAsKnown.mutate(card.id)}
       />
     );
   }
@@ -193,13 +220,21 @@ function instruction(exercise: LearnExercise) {
   return "Type the word for";
 }
 
+type FlashCardViewProps = {
+  card: FlashCard;
+  knownPending: boolean;
+  error: string | null;
+  onDone: () => void;
+  onKnown: () => void;
+};
+
 function FlashCardView({
   card,
+  knownPending,
+  error,
   onDone,
-}: {
-  card: FlashCard;
-  onDone: () => void;
-}) {
+  onKnown,
+}: FlashCardViewProps) {
   return (
     <div className="space-y-4">
       <p className="text-sm text-gray-500">New word</p>
@@ -217,6 +252,19 @@ function FlashCardView({
       >
         Got it
       </button>
+      <button
+        type="button"
+        disabled={knownPending}
+        onClick={onKnown}
+        className="w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-700 disabled:opacity-50"
+      >
+        I already know this
+      </button>
+      {error && (
+        <p role="alert" className="text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
