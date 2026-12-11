@@ -75,12 +75,12 @@ aws lambda update-function-code --function-name vocab-api --image-uri ${REPO}:${
 aws lambda wait function-updated --function-name vocab-api --region eu-north-1
 ```
 
-The frontend is built in `frontend/` and copied to the bucket. Files in `assets/` have a hash in their name and are cached for a year. `index.html` is never cached, so a new build shows up right away
+The frontend is built in `frontend/` and copied to the bucket. Files in `assets/` have a hash in their name and are cached for a year. Everything else (`index.html`, icons, the manifest) keeps its name, so it is sent with `no-cache` and a new build shows up right away
 
 ```bash
 npm run build
-aws s3 sync dist s3://vocab-app-frontend-${ACCOUNT} --exclude index.html --cache-control "public,max-age=31536000,immutable"
-aws s3 cp dist/index.html s3://vocab-app-frontend-${ACCOUNT}/index.html --cache-control "no-cache"
+aws s3 sync dist/assets s3://vocab-app-frontend-${ACCOUNT}/assets --cache-control "public,max-age=31536000,immutable"
+aws s3 sync dist s3://vocab-app-frontend-${ACCOUNT} --exclude "assets/*" --cache-control "no-cache"
 ```
 
 ## Costs
