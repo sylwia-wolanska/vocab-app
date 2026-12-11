@@ -8,6 +8,7 @@ import { LearnPage } from "./pages/LearnPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import { RevisePage } from "./pages/RevisePage";
 
 export function App() {
   return (
@@ -17,6 +18,7 @@ export function App() {
           <Route path="/" element={<CoursesPage />} />
           <Route path="/courses/:courseId" element={<CoursePage />} />
           <Route path="/courses/:courseId/learn" element={<LearnPage />} />
+          <Route path="/courses/:courseId/revise" element={<RevisePage />} />
         </Route>
       </Route>
       <Route path="/login" element={<LoginPage />} />
