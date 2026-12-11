@@ -27,6 +27,7 @@ The app runs at https://d2zyrvqm6vtrn5.cloudfront.net
 | SSM parameters | /vocab/prod/database-url, /vocab/prod/secret-key, /vocab/prod/origin-secret | SecureString |
 | Security groups | vocab-lambda-sg, vocab-db-sg | the database only accepts port 5432 from vocab-lambda-sg |
 | IAM roles | vocab-api-lambda-role, vocab-ecs-execution-role | the ECS role can read /vocab/prod/* |
+| Deploy role | vocab-github-deploy | used by the Deploy workflow through OIDC, only from the production environment |
 | Log groups | /aws/lambda/vocab-api, /ecs/vocab-migrate | |
 | Budget | vocab-app-monthly | email at 85% and 100% of 20 USD |
 
@@ -42,9 +43,13 @@ Secrets live in SSM Parameter Store and never in the repo. Lambda gets them as e
 
 To rotate the origin secret, put a new value in SSM, update the Lambda variable and then the header on the CloudFront origin. Requests fail between the last two steps, so do them one right after the other
 
-## Deploying by hand
+## Deploying
 
-Until VOC-39 adds a pipeline, deploys are done from the terminal with `AWS_PROFILE=vocab`. Build and push the backend image from `backend/`
+Every merge to main deploys by itself. When CI passes, the Deploy workflow signs in to AWS with OIDC through the production environment, builds the image, runs the migrations, switches Lambda and uploads the frontend. To deploy main again without a new commit, open Actions, choose Deploy and click Run workflow
+
+Only jobs in the production environment can use the deploy role, and that environment only accepts main. The trust policy checks the immutable sub claim, which contains the numeric IDs of the owner and the repo, so a renamed or recreated repo can't use it
+
+The commands below are the same steps by hand, for when GitHub Actions is down. Run them with `AWS_PROFILE=vocab`, starting in `backend/`
 
 ```bash
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
