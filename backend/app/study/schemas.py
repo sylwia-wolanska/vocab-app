@@ -59,3 +59,8 @@ class LearnAnswerResult(BaseModel):
 
 class CharacterSet(BaseModel):
     characters: list[str]
+
+
+class KnownResult(BaseModel):
+    card: FlashCard
+    due_at: datetime

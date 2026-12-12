@@ -11,6 +11,7 @@ from app.study.schemas import (
     AnswerSubmit,
     CharacterSet,
     FlashCard,
+    KnownResult,
     LearnAnswerResult,
     LearnAnswerSubmit,
     LearnRound,
@@ -82,6 +83,15 @@ def submit_learn_answer(
         learned=learned,
         due_at=card.due_at,
     )
+
+
+@router.post("/learn/{card_id}/known")
+def mark_known(
+    course_id: int, card_id: int, user: CurrentUser, db: DbSession, now: Now
+) -> KnownResult:
+    card = service.mark_known(db, user.id, course_id, card_id, now)
+    assert card.due_at is not None
+    return KnownResult(card=FlashCard.model_validate(card), due_at=card.due_at)
 
 
 @router.get("/characters")

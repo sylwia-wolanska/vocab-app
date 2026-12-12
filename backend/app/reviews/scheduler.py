@@ -15,6 +15,7 @@ LADDER: tuple[timedelta, ...] = (
     timedelta(days=180),
 )
 LAST_STEP = len(LADDER) - 1
+KNOWN_STEP = LADDER.index(timedelta(weeks=2))
 
 
 @dataclass(frozen=True)
@@ -49,4 +50,10 @@ def next_schedule(
 
     return Schedule(
         step=new_step, recovery_target=target, due_at=now + LADDER[new_step]
+    )
+
+
+def start_known(now: datetime) -> Schedule:
+    return Schedule(
+        step=KNOWN_STEP, recovery_target=None, due_at=now + LADDER[KNOWN_STEP]
     )

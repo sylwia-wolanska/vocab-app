@@ -92,3 +92,16 @@ export async function submitReviseAnswer(
   }
   return data;
 }
+
+export async function markKnown(courseId: number, cardId: number) {
+  const { data, response } = await api.POST(
+    "/api/v1/courses/{course_id}/study/learn/{card_id}/known",
+    {
+      params: { path: { course_id: courseId, card_id: cardId } },
+    },
+  );
+  if (!response.ok || data === undefined) {
+    throw new ApiError("Could not mark the word as known", response.status);
+  }
+  return data;
+}

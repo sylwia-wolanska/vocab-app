@@ -18,12 +18,15 @@ class Exercise(StrEnum):
     TYPE_WORD = "type_word"
 
 
+KNOWN_EXERCISE = "known"
+
+
 class Review(Base):
     __tablename__ = "reviews"
     __table_args__ = (
         CheckConstraint("mode IN ('learn', 'revise')", name="mode"),
         CheckConstraint(
-            "exercise IN ('choose_word', 'choose_translation', 'type_word')",
+            "exercise IN ('choose_word', 'choose_translation', 'type_word', 'known')",
             name="exercise",
         ),
     )
